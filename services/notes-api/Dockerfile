@@ -7,7 +7,10 @@ ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+# pip у фінальному образі не потрібен — після встановлення прибираємо його з venv
+RUN pip install --upgrade pip \
+ && pip install -r requirements.txt \
+ && pip uninstall -y pip
 
 # ---------- Stage 2: мінімальний runtime ----------
 FROM python:3.13-slim
@@ -19,6 +22,12 @@ ENV PATH="/opt/venv/bin:$PATH" \
 LABEL org.opencontainers.image.title="notes-api" \
       org.opencontainers.image.version="${APP_VERSION}"
 
+# Оновлюємо системні пакети (виправлення вразливостей) і прибираємо
+# pip/setuptools базового образу — у runtime вони не потрібні.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+RUN python -m pip uninstall -y pip setuptools wheel
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv

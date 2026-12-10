@@ -15,6 +15,12 @@ ENV NODE_ENV=production \
 LABEL org.opencontainers.image.title="gateway" \
       org.opencontainers.image.version="${APP_VERSION}"
 
+# Оновлюємо системні пакети і прибираємо npm/yarn/corepack:
+# у runtime вони не потрібні, а їхні вкладені бібліотеки часто мають CVE.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+           /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./

@@ -1,0 +1,15 @@
+{{- $component := dict "root" . "component" "api" -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "notes-app.componentName" $component }}
+  labels:
+    {{- include "notes-app.componentLabels" $component | nindent 4 }}
+spec:
+  type: {{ .Values.notesApi.service.type }}
+  selector:
+    {{- include "notes-app.selectorLabels" $component | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.notesApi.service.port }}
+      targetPort: http

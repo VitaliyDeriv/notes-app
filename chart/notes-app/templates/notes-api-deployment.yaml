@@ -1,0 +1,53 @@
+{{- $component := dict "root" . "component" "api" -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "notes-app.componentName" $component }}
+  labels:
+    {{- include "notes-app.componentLabels" $component | nindent 4 }}
+spec:
+  replicas: {{ .Values.notesApi.replicaCount }}
+  revisionHistoryLimit: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      {{- include "notes-app.selectorLabels" $component | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "notes-app.componentLabels" $component | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: notes-api
+          image: {{ include "notes-app.image" (dict "root" . "image" .Values.notesApi.image) }}
+          imagePullPolicy: {{ .Values.notesApi.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: {{ include "notes-app.configMapName" . }}
+          env:
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef: { name: {{ include "notes-app.secretName" . }}, key: DB_USER }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ include "notes-app.secretName" . }}, key: DB_PASSWORD }
+          resources:
+            {{- toYaml .Values.notesApi.resources | nindent 12 }}
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10

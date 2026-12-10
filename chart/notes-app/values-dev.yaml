@@ -1,0 +1,24 @@
+# Середовище розробки: 1 репліка, мінімальні ресурси, без Ingress.
+config:
+  appEnv: dev
+  logLevel: debug
+  greeting: "Привіт з Helm (dev)!"
+
+notesApi:
+  replicaCount: 1
+  image:
+    tag: "1.0.0"
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 256Mi }
+
+gateway:
+  replicaCount: 1
+  image:
+    tag: "1.0.0"
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 128Mi }
+
+ingress:
+  enabled: false

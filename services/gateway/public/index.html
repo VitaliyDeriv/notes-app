@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notes App</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    h1 { margin-bottom: .25rem; }
+    #greeting { color: #666; margin-top: 0; }
+    form { display: grid; gap: .5rem; margin: 1.5rem 0; }
+    input, textarea, button { font: inherit; padding: .5rem; }
+    button { cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { border: 1px solid #ddd; border-radius: 6px; padding: .75rem; margin-bottom: .5rem; display: flex; justify-content: space-between; gap: 1rem; }
+    li small { color: #888; }
+    footer { font-size: .85rem; color: #777; border-top: 1px solid #eee; padding-top: .75rem; margin-top: 2rem; }
+    code { background: #f4f4f4; padding: 0 .25rem; }
+  </style>
+</head>
+<body>
+  <h1>Нотатки</h1>
+  <p id="greeting"></p>
+
+  <form id="form">
+    <input id="title" placeholder="Заголовок" required maxlength="200">
+    <textarea id="body" placeholder="Текст" rows="3"></textarea>
+    <button type="submit">Додати</button>
+  </form>
+
+  <ul id="notes"></ul>
+
+  <footer>
+    gateway: <code id="gw"></code> · notes-api: <code id="api"></code>
+    <button id="refresh" type="button">оновити</button>
+  </footer>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    async function loadInfo() {
+      const gw = await fetch('/info').then((r) => r.json());
+      $('greeting').textContent = gw.greeting;
+      $('gw').textContent = `${gw.version} @ ${gw.hostname} (${gw.env})`;
+      try {
+        const api = await fetch('/api/info').then((r) => r.json());
+        $('api').textContent = `${api.version} @ ${api.hostname}`;
+      } catch { $('api').textContent = 'недоступний'; }
+    }
+
+    async function loadNotes() {
+      const res = await fetch('/api/notes');
+      const list = $('notes');
+      list.innerHTML = '';
+      if (!res.ok) { list.textContent = 'notes-api недоступний'; return; }
+      for (const n of await res.json()) {
+        const li = document.createElement('li');
+        const text = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = n.title;
+        const p = document.createElement('div');
+        p.textContent = n.body;
+        const small = document.createElement('small');
+        small.textContent = new Date(n.created_at).toLocaleString('uk-UA');
+        text.append(strong, p, small);
+        const del = document.createElement('button');
+        del.textContent = '✕';
+        del.onclick = async () => { await fetch(`/api/notes/${n.id}`, { method: 'DELETE' }); loadNotes(); };
+        li.append(text, del);
+        list.append(li);
+      }
+    }
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/notes', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title: $('title').value, body: $('body').value }),
+      });
+      $('form').reset();
+      loadNotes();
+    });
+    $('refresh').onclick = loadInfo;
+
+    loadInfo();
+    loadNotes();
+  </script>
+</body>
+</html>

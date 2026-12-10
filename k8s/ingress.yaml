@@ -1,0 +1,23 @@
+# Потрібне доповнення: minikube addons enable ingress
+# Доступ: додати "<minikube ip> notes.local" у /etc/hosts
+#         (на macOS/Windows з драйвером docker — `minikube tunnel` і 127.0.0.1)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: notes-app
+  namespace: notes-app
+  labels:
+    app.kubernetes.io/part-of: notes-app
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: notes.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  name: http

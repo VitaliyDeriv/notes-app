@@ -1,0 +1,21 @@
+Реліз {{ .Release.Name }} встановлено в namespace {{ .Release.Namespace }}.
+Середовище: {{ .Values.config.appEnv }}, версія застосунку: {{ default .Chart.AppVersion .Values.gateway.image.tag }}
+
+Як відкрити застосунок:
+{{- if .Values.ingress.enabled }}
+  1. Переконайтесь, що увімкнено ingress: minikube addons enable ingress
+  2. Додайте у /etc/hosts:  $(minikube ip)  {{ .Values.ingress.host }}
+     (macOS/Windows з драйвером docker: запустіть `minikube tunnel` і вкажіть 127.0.0.1)
+  3. Відкрийте http://{{ .Values.ingress.host }}
+{{- else if eq .Values.gateway.service.type "NodePort" }}
+  minikube service {{ include "notes-app.componentName" (dict "root" . "component" "gateway") }} -n {{ .Release.Namespace }}
+{{- else }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "notes-app.componentName" (dict "root" . "component" "gateway") }} 8080:{{ .Values.gateway.service.port }}
+  і відкрийте http://localhost:8080
+{{- end }}
+
+Стан подів:
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+
+Перевірка релізу:
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}

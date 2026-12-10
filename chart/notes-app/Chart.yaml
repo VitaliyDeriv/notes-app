@@ -1,0 +1,11 @@
+apiVersion: v2
+name: notes-app
+description: Notes App — gateway (Node.js) + notes-api (FastAPI) + PostgreSQL
+type: application
+# Версія самого чарта (шаблонів/values). Збільшується при зміні чарта.
+version: 0.1.0
+# Версія застосунку, що розгортається (тег образів за замовчуванням).
+appVersion: "1.0.0"
+keywords: [notes, fastapi, express, postgres]
+maintainers:
+  - name: student

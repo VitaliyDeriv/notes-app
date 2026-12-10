@@ -1,0 +1,67 @@
+# Значення за замовчуванням = середовище розробки (dev).
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Параметри конфігурації застосунку -> ConfigMap
+config:
+  appEnv: dev
+  logLevel: debug
+  greeting: "Привіт з Helm (dev)!"
+  dbName: notes
+
+# Чутливі параметри -> Secret.
+# Для dev задано навчальний пароль; у prod пароль передається через --set.
+secret:
+  dbUser: notes
+  dbPassword: "dev-only-password"
+
+notesApi:
+  replicaCount: 1
+  image:
+    repository: notes-api
+    tag: ""              # порожньо -> .Chart.AppVersion
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8000
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 256Mi }
+
+gateway:
+  replicaCount: 1
+  image:
+    repository: gateway
+    tag: ""
+    pullPolicy: IfNotPresent
+  service:
+    type: NodePort
+    port: 80
+    nodePort: null       # null -> Kubernetes обере вільний порт
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 128Mi }
+
+postgres:
+  image:
+    repository: postgres
+    tag: "16-alpine"
+    pullPolicy: IfNotPresent
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClass: ""     # "" -> клас за замовчуванням кластера
+
+ingress:
+  enabled: false
+  className: nginx
+  host: notes-dev.local
+
+# Хук pre-upgrade: перевірка доступності БД перед оновленням
+hooks:
+  preUpgradeCheck:
+    enabled: true

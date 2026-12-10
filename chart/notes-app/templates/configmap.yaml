@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "notes-app.configMapName" . }}
+  labels:
+    {{- include "notes-app.labels" . | nindent 4 }}
+data:
+  APP_ENV: {{ .Values.config.appEnv | quote }}
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  GREETING: {{ .Values.config.greeting | quote }}
+  DB_HOST: {{ include "notes-app.componentName" (dict "root" . "component" "postgres") | quote }}
+  DB_PORT: "5432"
+  DB_NAME: {{ .Values.config.dbName | quote }}
+  NOTES_API_URL: {{ printf "http://%s:%v" (include "notes-app.componentName" (dict "root" . "component" "api")) .Values.notesApi.service.port | quote }}

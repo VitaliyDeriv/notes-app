@@ -1,0 +1,37 @@
+# Продакшн: 3 репліки, більші ресурси, новіша версія, Ingress увімкнено.
+# Пароль БД тут НЕ зберігається — передайте його під час встановлення:
+#   --set secret.dbPassword=...
+config:
+  appEnv: prod
+  logLevel: warning
+  greeting: "Notes App"
+
+secret:
+  dbPassword: ""
+
+notesApi:
+  replicaCount: 3
+  image:
+    tag: "1.1.0"
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+
+gateway:
+  replicaCount: 3
+  image:
+    tag: "1.1.0"
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+postgres:
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { cpu: "1", memory: 1Gi }
+  # persistence.size навмисно не змінюється: StorageClass "standard" у minikube
+  # не підтримує розширення тому, і helm upgrade dev -> prod упав би.
+
+ingress:
+  enabled: true
+  host: notes.local

@@ -1,0 +1,25 @@
+# Тест релізу: helm test <release> -n <namespace>
+# Перевіряє весь ланцюжок gateway -> notes-api -> PostgreSQL.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "notes-app.componentName" (dict "root" . "component" "test") }}
+  labels:
+    {{- include "notes-app.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  restartPolicy: Never
+  containers:
+    - name: test
+      image: busybox:1.37
+      command: ["sh", "-c"]
+      args:
+        - |
+          set -e
+          GW="http://{{ include "notes-app.componentName" (dict "root" . "component" "gateway") }}:{{ .Values.gateway.service.port }}"
+          echo "GET $GW/health";    wget -qO- "$GW/health"
+          echo; echo "GET $GW/ready";  wget -qO- "$GW/ready"
+          echo; echo "GET $GW/api/notes"; wget -qO- "$GW/api/notes"
+          echo; echo "all checks passed"

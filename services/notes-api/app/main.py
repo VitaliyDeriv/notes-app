@@ -38,7 +38,7 @@ def create_app(repo: NoteRepository | None = None, settings: Settings | None = N
     @app.get("/health")
     def health() -> dict:
         """Liveness: процес живий."""
-        return {"status": "ok"}
+        return {"status": "broken"}
 
     @app.get("/ready")
     def ready(response: Response) -> dict:
